@@ -58,7 +58,7 @@
     │   └── VermilionAccel.kext     # 安装到 /Library/Extensions/ 并重建 AuxKC
     ├── GPUBundles/
     │   ├── NVMTLDriver.bundle/     # Metal-on-Vulkan 驱动（NVMTL_RELEASE=1 无持续日志）与 AIR->SPIR-V 翻译器
-    │   ├── nvmtl/                  # Mesa RADV Vulkan 驱动 (libvulkan_radeon.dylib)
+    │   ├── nvmtl/                  # Mesa RADV：Metal 使用的 ICD 和 Vulkan 窗口应用使用的 WSI ICD
     │   └── nvmtl-allow.txt         # Metal 进程白名单
     ├── VideoPlugIns/
     │   └── PhxVideoDecoder.bundle/ # 可选：VCN 硬件解码 VideoToolbox 插件
@@ -106,6 +106,14 @@ sudo chown _windowserver:wheel /Library/GPUBundles/nvmtl/aircache /Library/GPUBu
 sudo chmod 0755 /Library/GPUBundles/nvmtl/aircache /Library/GPUBundles/nvmtl/spvcache
 sudo chmod 0644 /Library/GPUBundles/nvmtl-allow.txt
 ```
+
+**Vulkan 窗口应用**可以按进程选择单独的 WSI 驱动。将 `radeon_wsi.x86_64.json` 和 `libvulkan_radeon_wsi.dylib` 保存在同一目录，然后用应用自带或单独安装的 Khronos Vulkan Loader 启动。例如，从本仓库根目录运行：
+
+```sh
+VK_DRIVER_FILES="$PWD/PostInstall/GPUBundles/nvmtl/radeon_wsi.x86_64.json" /path/to/vulkan-app
+```
+
+默认复用每个交换链图像的 Metal 中转缓冲，并等上一帧读完再复用。在同一块 RX 7800 XT 的兼容 BGRA8 表面上，可额外设置 `MESA_NAVI32_WSI_DIRECT=1` 来直接写入 drawable 的 IOSurface 页。`MESA_NAVI32_WSI_TRACE=1` 会在交换链销毁时输出两条路径的帧数和导入缓存命中数。该组件对应 Navi32 的 `442db3e` 驱动补丁，测试系统为 Tahoe 26.7.3、b169。
 
 ### 4. 补齐 AIR 运行库与 Navi 32 固件
 
