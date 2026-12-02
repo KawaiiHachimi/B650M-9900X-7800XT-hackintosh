@@ -26,6 +26,7 @@
 ### 实测功能与基准
 
 - **Metal 3**：支持全桌面合成与硬件加速，Geekbench 7.1.0 Metal 11/11 全项通过，开启 1 GiB BAR0 + VRAM BO 池 + `NVMTL_SHARED_VRAM=1` 得分 **80,690**（[记录](https://browser.geekbench.com/v7/gpu/438570)）。
+- **显存放置验证**：本仓库的启动脚本会沿用当次启动已通过的 VRAM 池自检。用 `sysctl debug.phxbo_vram_selftest debug.phxbo_vram_proc` 确认自检为 `1` 且名单包含目标进程。同一次启动、同一插件下，Geekbench 工作进程使用本地显存时为 [82,291 分](https://browser.geekbench.com/v7/gpu/462032)，临时移出名单后为 [25,105 分](https://browser.geekbench.com/v7/gpu/462046)。
 - **OpenCL**：11/11 全项通过（含 `RAW` 与 `Feature Matching` 校验），得分 **47,454**（[记录](https://browser.geekbench.com/v7/gpu/438572)）。
 - **OpenGL**：通过 Apple `AppleMetalOpenGLRenderer` 运行于 GPU（`phxboot-gl`）。
 - **视频硬件解码**：VCN 4.0（HEVC / AV1）硬件解码可用（`PhxVideoDecoder.bundle` + `libphxdec_hevc.dylib`）。
