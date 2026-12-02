@@ -27,7 +27,7 @@
 
 - **Metal 3**：支持全桌面合成与硬件加速，Geekbench 7.1.0 Metal 11/11 全项通过，开启 1 GiB BAR0 + VRAM BO 池 + `NVMTL_SHARED_VRAM=1` 得分 **80,690**（[记录](https://browser.geekbench.com/v7/gpu/438570)）。
 - **显存放置验证**：本仓库的启动脚本会沿用当次启动已通过的 VRAM 池自检。用 `sysctl debug.phxbo_vram_selftest debug.phxbo_vram_proc` 确认自检为 `1` 且名单包含目标进程。同一次启动、同一插件下，Geekbench 工作进程使用本地显存时为 [82,291 分](https://browser.geekbench.com/v7/gpu/462032)，临时移出名单后为 [25,105 分](https://browser.geekbench.com/v7/gpu/462046)。
-- **大显存分配与绘制**：b169 在 RX 7800 XT 上通过 64、384、640、1024 MiB 私有缓冲区测试，每档均验证显存池占用、边界数据及释放后占用恢复。Metal 插件支持单行纹理的零行距读写；同一帧拆为 256 次不绑定资源的绘制时，CPU 编码中位数从 404–406 μs 降至 226–229 μs。
+- **大显存分配与绘制**：b169 在 RX 7800 XT 上通过 64、384、640、1024 MiB 私有缓冲区测试，每档均验证显存池占用、边界数据及释放后占用恢复。第二次启动后，沿用原系统 Metal 插件完成 Geekbench 7.1.0 全部 11 项，显存回退和隔离均为零，单次得分 [85,249](https://browser.geekbench.com/v7/gpu/462455)。Metal 插件支持单行纹理的零行距读写；同一帧拆为 256 次不绑定资源的绘制时，CPU 编码中位数从 404–406 μs 降至 226–229 μs。
 - **OpenCL**：11/11 全项通过（含 `RAW` 与 `Feature Matching` 校验），得分 **47,454**（[记录](https://browser.geekbench.com/v7/gpu/438572)）。
 - **OpenGL**：通过 Apple `AppleMetalOpenGLRenderer` 运行于 GPU（`phxboot-gl`）。
 - **视频硬件解码**：VCN 4.0（HEVC / AV1）硬件解码可用（`PhxVideoDecoder.bundle` + `libphxdec_hevc.dylib`）。
