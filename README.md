@@ -12,7 +12,7 @@
 |---|---|---|
 | **主板** | COLORFIRE B650M（BIOS 1019，AM5 芯片组） | `SSDT-EC-USBX.aml`、`SSDT-CPUR.aml` |
 | **处理器** | AMD Ryzen 9 9900X（12C / 24T，Granite Ridge） | `AMD_Vanilla` 内核补丁、`RestrictEvents`、`AppleMCEReporterDisabler` |
-| **独立显卡** | AMD Radeon RX 7800 XT 16 GB（Navi 32，`1002:747e` rev `0xC8`） | `VermilionBoot` (`b169`) + `VermilionAccel` + `NVMTLDriver` (Release) + `Mesa RADV` |
+| **独立显卡** | AMD Radeon RX 7800 XT 16 GB（Navi 32，`1002:747e` rev `0xC8`） | `VermilionBoot` (`b170`) + `VermilionAccel` + `NVMTLDriver` (Release) + `Mesa RADV` |
 | **内存** | 64 GB DDR5-5600（2 × 32 GB） | 正常识别 |
 | **显示器** | 27" P27QBA-RX（DisplayPort，2560×1440 @ 165 Hz） | 60 / 120 / 144 / 165 Hz 自由切换，待机板卡功耗 ~33–36 W |
 | **有线网卡** | Realtek RTL8125B 2.5GbE | `RTL812xLucy.kext` (`1.1.3`)，正常 |
@@ -27,13 +27,14 @@
 
 - **Metal 3**：支持全桌面合成与硬件加速，Geekbench 7.1.0 Metal 11/11 全项通过，开启 1 GiB BAR0 + VRAM BO 池 + `NVMTL_SHARED_VRAM=1` 得分 **80,690**（[记录](https://browser.geekbench.com/v7/gpu/438570)）。
 - **显存放置验证**：本仓库的启动脚本会沿用当次启动已通过的 VRAM 池自检。用 `sysctl debug.phxbo_vram_selftest debug.phxbo_vram_proc` 确认自检为 `1` 且名单包含目标进程。同一次启动、同一插件下，Geekbench 工作进程使用本地显存时为 [82,291 分](https://browser.geekbench.com/v7/gpu/462032)，临时移出名单后为 [25,105 分](https://browser.geekbench.com/v7/gpu/462046)。
+- **b170 资源记账**：内核分别报告实际本地可见/高位显存、系统内存后备和当前会话余量。RADV 能正确反映每个 Vulkan 堆的使用量；`RADV_NAVI32_PHYSICAL_BUDGET=1` 可在合格进程中按真实余量限制预算。随仓库提供的普通 Metal 发行版修复自动 Heap 的碎片及并发容量记账，小缓冲区池为独立的可选构建。
 - **大显存分配与绘制**：b169 在 RX 7800 XT 上通过 64、384、640、1024 MiB 私有缓冲区测试，每档均验证显存池占用、边界数据及释放后占用恢复。第二次启动后，沿用原系统 Metal 插件完成 Geekbench 7.1.0 全部 11 项，显存回退和隔离均为零，单次得分 [85,249](https://browser.geekbench.com/v7/gpu/462455)。Metal 插件支持单行纹理的零行距读写；同一帧拆为 256 次不绑定资源的绘制时，CPU 编码中位数从 404–406 μs 降至 226–229 μs。
 - **OpenCL**：11/11 全项通过（含 `RAW` 与 `Feature Matching` 校验），得分 **47,454**（[记录](https://browser.geekbench.com/v7/gpu/438572)）。
 - **OpenGL**：通过 Apple `AppleMetalOpenGLRenderer` 运行于 GPU（`phxboot-gl`）。
 - **视频硬件解码**：VCN 4.0（HEVC / AV1）硬件解码可用（`PhxVideoDecoder.bundle` + `libphxdec_hevc.dylib`）。
 - **HiDPI 缩放支持**：`VermilionAccel.kext` 已内置 `IOFBScalerInfo` 发布与缩放 HiDPI 时序校验，配合自定义显示器 Override（如 [`open-hidpi`](https://github.com/JayHygge/open-hidpi)）即可在 2K 屏上开启 `1920×1080 HiDPI`（`3840×2160` 渲染缓冲 @ 165 Hz）等原生高刷缩放模式。
 - **屏幕共享（Screen Sharing）**：已修复原生 2K（`BGRA8` → `RGBA8` 纹理视图格式列表）及任意缩放 / HiDPI 分辨率（`ScreensharingAgent` OpenCL 缩放核写入带 swizzle 纹理视图落入 dummy 纹理）导致的黑屏问题。
-- **Edge 硬件加速**：随仓库提供的 Metal 插件对应 Navi 32 驱动提交 `448c9a4`，包含 `cfde624` 修复的图标渲染问题。旧版会将 Geekbench 图标镜框绘成矩形，并重复叠加渐变。在 RX 7800 XT 上保留 GPU 光栅化时，官网原始图标与 Apple M5 Pro 硬件参考图的 RGB 通道最大差值为 1。该版本也修正了非对齐缓冲区初始化与多采样传输检查，并减少了热着色器缓存的时间戳写入。[实机验证记录](https://github.com/KawaiiHachimi/vermilion-navi32/blob/f5874a0/.agents/findings/2026-11-27-navi32-edge-and-plugin.md)
+- **Edge 硬件加速**：随仓库提供的 Metal 插件对应 Navi 32 驱动提交 `6de053e`，包含 `cfde624` 修复的图标渲染问题。旧版会将 Geekbench 图标镜框绘成矩形，并重复叠加渐变。在 RX 7800 XT 上保留 GPU 光栅化时，官网原始图标与 Apple M5 Pro 硬件参考图的 RGB 通道最大差值为 1。该版本也修正了非对齐缓冲区初始化与多采样传输检查，并减少了热着色器缓存的时间戳写入。[实机验证记录](https://github.com/KawaiiHachimi/vermilion-navi32/blob/f5874a0/.agents/findings/2026-11-27-navi32-edge-and-plugin.md)
 - **电源与风扇管理**：待机自动关闭 SDMA、开启 GFX Clock Gating 与空闲 DPM（非 165 Hz 极短 VBLANK 模式下自动回落低频，防止 PMFW 卡死）。
 - **已知限制**：AMD 平台原生无 Apple Hypervisor 支持（如需基于 HVF / Virtualization.framework 运行虚拟机，可关注社区 AMD SVM 虚拟化扩展，如 [RyzenHV](https://github.com/OverlordDev/ryzen-hypervisor.framework) 与 [AMDVirt](https://github.com/liamhnam/AMDVirt)）、暂未启用系统 S3 睡眠、DRM 受保护视频（如 Apple TV 影片）受限于 Apple 硬件解密路径。
 
